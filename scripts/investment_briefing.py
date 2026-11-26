@@ -2,10 +2,12 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta
 import json
 import logging
 import math
+import sys
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -110,16 +112,17 @@ def main():
         "market_open_on_date": is_market_open(market, session_date),
         "stocks": [],
     }
-    if result["market_open_on_date"]:
-        completed_session = previous_session(market, session_date)
-        result["expected_daily_session"] = completed_session.isoformat()
-        manager = DataFetcherManager()
-        with ThreadPoolExecutor(max_workers=min(4, len(codes))) as pool:
-            results = [
-                pool.submit(analyze_stock, code, manager, completed_session, args.slot != "08:00")
-                for code in codes
-            ]
-            result["stocks"] = [item.result() for item in results]
+    with redirect_stdout(sys.stderr):
+        if result["market_open_on_date"]:
+            completed_session = previous_session(market, session_date)
+            result["expected_daily_session"] = completed_session.isoformat()
+            manager = DataFetcherManager()
+            with ThreadPoolExecutor(max_workers=min(4, len(codes))) as pool:
+                results = [
+                    pool.submit(analyze_stock, code, manager, completed_session, args.slot != "08:00")
+                    for code in codes
+                ]
+                result["stocks"] = [item.result() for item in results]
 
     result["generated_at"] = datetime.now(BEIJING).isoformat(timespec="seconds")
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))

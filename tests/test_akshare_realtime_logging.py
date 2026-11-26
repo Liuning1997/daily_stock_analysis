@@ -62,6 +62,7 @@ def _make_tencent_payload(
     fields[4] = "5.00"
     fields[5] = "5.10"
     fields[6] = volume
+    fields[30] = "20261126113000"
     fields[31] = "0.19"
     fields[32] = "3.80"
     fields[33] = "5.20"
@@ -160,6 +161,8 @@ def test_tencent_realtime_success_logs_endpoint(caplog, monkeypatch, akshare_fet
     assert quote is not None
     assert quote.name == "大秦铁路"
     assert quote.price == 5.19
+    assert quote.provider_timestamp == "2026-11-26T11:30:00+08:00"
+    assert quote.quote_date == "2026-11-26"
     assert quote.volume == 123400
     assert quote.amount == 6404500
     assert breaker.successes == ["akshare_tencent"]
